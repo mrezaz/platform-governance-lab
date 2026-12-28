@@ -37,6 +37,8 @@ custom_tags = {
 
 The workspace preserves `application` and `cost_center`. With the default environment, it also sets `environment = "dev"`, `owner = "platform"` (trimmed), and `managed_by = "terraform"`. Mandatory keys take precedence regardless of case, so `Owner` is discarded. Custom keys and values otherwise keep their original spelling. Terraform rejects custom maps with case-insensitive duplicate keys, such as `Application` and `application` in the same map.
 
+Custom tag keys must be non-empty and have no leading or trailing whitespace.
+
 Resource tags are configurable metadata. They carry no verified caller identity, so authentication must rely on a verified identity from the access system.
 
 ## First contribution

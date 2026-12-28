@@ -239,3 +239,27 @@ run "reject_duplicate_custom_tag_keys" {
 
   expect_failures = [var.custom_tags]
 }
+
+run "reject_empty_custom_tag_key" {
+  command = plan
+
+  variables {
+    custom_tags = {
+      "" = "ai-workspace"
+    }
+  }
+
+  expect_failures = [var.custom_tags]
+}
+
+run "reject_whitespace_padded_custom_tag_key" {
+  command = plan
+
+  variables {
+    custom_tags = {
+      " Owner " = "application-team"
+    }
+  }
+
+  expect_failures = [var.custom_tags]
+}

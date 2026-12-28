@@ -46,6 +46,13 @@ variable "custom_tags" {
     condition     = length(distinct([for key in keys(var.custom_tags) : lower(key)])) == length(var.custom_tags)
     error_message = "Custom tag keys must be unique regardless of casing."
   }
+
+  validation {
+    condition = alltrue([
+      for key in keys(var.custom_tags) : key != "" && key == trimspace(key)
+    ])
+    error_message = "Custom tag keys must be non-empty and cannot have leading or trailing whitespace."
+  }
 }
 
 locals {
