@@ -12,12 +12,22 @@ variable "environment" {
   }
 }
 
+variable "owner" {
+  type    = string
+  default = "platform"
+
+  validation {
+    condition     = length(trimspace(var.owner)) > 0
+    error_message = "Owner must not be empty or whitespace-only."
+  }
+}
+
 resource "terraform_data" "workspace" {
   input = {
     name   = "rg-ai-${var.environment}"
     region = "australiaeast"
     tags = {
-      owner       = "platform"
+      owner       = var.owner
       environment = var.environment
     }
   }
