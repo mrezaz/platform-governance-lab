@@ -1,0 +1,36 @@
+# Platform governance lab
+
+Can a team provision an AI workspace and explain why a specific request was allowed or blocked?
+
+**Stage 0 • Local Terraform prototype.** This models an Azure resource group using the built-in terraform_data resource. It stores a specification locally. There is no Azure deployment, identity check or AI service yet.
+
+## Run in PowerShell with Terraform 1.6+ (1.x)
+
+```powershell
+terraform init
+terraform fmt -check -recursive
+terraform validate
+terraform test
+terraform plan
+terraform apply
+terraform output spec
+terraform plan
+terraform plan -var="environment=test"
+terraform plan -var="environment=prod"
+terraform destroy
+```
+
+Review each prompt. Expect three passing tests, a clean second plan, a proposed change for test and a validation error for prod. The last command removes the local resource. Use synthetic examples throughout. Keep state, saved plans and credentials out of Git.
+
+## First contribution
+
+Create a branch called feature/owner. Write a test for a custom owner, observe the failure, then replace the hardcoded owner with a variable. Reject whitespace-only values and test that case. Explain in the PR why a tag alone cannot prove who requested access.
+
+## Planned demonstrations
+
+1. Replace the local stand-in with an Azure resource group in a personal sandbox. Record a second clean plan, then change a tag manually and capture the repair plan. Remove the resources.
+2. Check sanitised Terraform plan fixtures with OPA. Show one rejected change and its correction in CI.
+3. Put a mock model behind a gateway. Verify denied calls never reach the model. Record decisions without prompt content.
+4. Stop OPA during a demo. Measure failed requests, restore service and publish a recovery runbook.
+
+For every demo include the reproduction command, expected and observed results, one design trade-off and one limitation. Mark work complete only after reproducing it from a clean checkout.
