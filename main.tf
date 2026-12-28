@@ -36,14 +36,36 @@ variable "region" {
   }
 }
 
+variable "custom_tags" {
+  description = "Additional workspace tags. Mandatory tags take precedence regardless of key casing."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+
+  validation {
+    condition     = length(distinct([for key in keys(var.custom_tags) : lower(key)])) == length(var.custom_tags)
+    error_message = "Custom tag keys must be unique regardless of casing."
+  }
+}
+
+locals {
+  mandatory_tags = {
+    environment = var.environment
+    owner       = trimspace(var.owner)
+    managed_by  = "terraform"
+  }
+
+  custom_tags = {
+    for key, value in var.custom_tags : key => value
+    if !contains(keys(local.mandatory_tags), lower(key))
+  }
+}
+
 resource "terraform_data" "workspace" {
   input = {
     name   = "rg-ai-${var.environment}"
     region = lower(trimspace(var.region))
-    tags = {
-      owner       = var.owner
-      environment = var.environment
-    }
+    tags   = merge(local.custom_tags, local.mandatory_tags)
   }
 }
 

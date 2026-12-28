@@ -134,3 +134,108 @@ run "reject_empty_region" {
 
   expect_failures = [var.region]
 }
+
+run "default_tags" {
+  command = plan
+
+  assert {
+    condition = output.spec.tags == {
+      environment = "dev"
+      owner       = "platform"
+      managed_by  = "terraform"
+    }
+    error_message = "The default workspace must have exactly the three mandatory tags."
+  }
+}
+
+run "custom_tag_values" {
+  command = plan
+
+  variables {
+    custom_tags = {
+      application = "AI Workspace"
+      cost_center = "CC-100"
+    }
+  }
+
+  assert {
+    condition = output.spec.tags == {
+      application = "AI Workspace"
+      cost_center = "CC-100"
+      environment = "dev"
+      owner       = "platform"
+      managed_by  = "terraform"
+    }
+    error_message = "The workspace must preserve custom values alongside mandatory tags."
+  }
+}
+
+run "mandatory_tag_overrides" {
+  command = plan
+
+  variables {
+    environment = "test"
+    owner       = "security"
+    custom_tags = {
+      environment = "prod"
+      owner       = "application-team"
+      managed_by  = "manual"
+    }
+  }
+
+  assert {
+    condition = output.spec.tags == {
+      environment = "test"
+      owner       = "security"
+      managed_by  = "terraform"
+    }
+    error_message = "Custom tags must not override any mandatory tag."
+  }
+}
+
+run "mixed_case_tag_conflicts" {
+  command = plan
+
+  variables {
+    custom_tags = {
+      Environment = "prod"
+      OWNER       = "application-team"
+      Managed_By  = "manual"
+    }
+  }
+
+  assert {
+    condition = output.spec.tags == {
+      environment = "dev"
+      owner       = "platform"
+      managed_by  = "terraform"
+    }
+    error_message = "Mandatory tag keys must take precedence over custom case variants."
+  }
+}
+
+run "padded_owner_tag" {
+  command = plan
+
+  variables {
+    owner = "  Security Team  "
+  }
+
+  assert {
+    condition     = output.spec.tags.owner == "Security Team"
+    error_message = "The owner tag must omit surrounding whitespace and preserve the owner's casing."
+  }
+}
+
+run "reject_duplicate_custom_tag_keys" {
+  command = plan
+
+  variables {
+    custom_tags = {
+      application = "ai-workspace"
+      Application = "different-workspace"
+    }
+  }
+
+  expect_failures = [var.custom_tags]
+}
