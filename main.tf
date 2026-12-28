@@ -22,10 +22,24 @@ variable "owner" {
   }
 }
 
+variable "region" {
+  description = "Approved Australian region in which infrastructure is deployed. Input is case-insensitive and surrounding whitespace is removed."
+  type        = string
+  default     = "australiaeast"
+
+  validation {
+    condition = contains(
+      ["australiaeast", "australiasoutheast"],
+      lower(trimspace(var.region))
+    )
+    error_message = "Region must be either australiaeast or australiasoutheast (case-insensitive; surrounding whitespace is ignored)."
+  }
+}
+
 resource "terraform_data" "workspace" {
   input = {
     name   = "rg-ai-${var.environment}"
-    region = "australiaeast"
+    region = lower(trimspace(var.region))
     tags = {
       owner       = var.owner
       environment = var.environment
