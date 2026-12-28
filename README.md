@@ -20,7 +20,26 @@ terraform plan -var="environment=prod"
 terraform destroy
 ```
 
-Review each prompt. Expect three passing tests, a clean second plan, a proposed change for test and a validation error for prod. The last command removes the local resource. Use synthetic examples throughout. Keep state, saved plans and credentials out of Git.
+Review each prompt. Expect the tests to pass, a clean second plan, a proposed change for test and a validation error for prod. The last command removes the local resource. Use synthetic examples throughout. Keep state, saved plans and credentials out of Git.
+
+## Workspace tags
+
+Set `custom_tags` in a `.tfvars` file to add workspace metadata. The default is an empty map.
+
+```hcl
+owner = "  platform  "
+custom_tags = {
+  application = "ai-workspace"
+  cost_center = "CC-100"
+  Owner       = "application-team"
+}
+```
+
+The workspace preserves `application` and `cost_center`. With the default environment, it also sets `environment = "dev"`, `owner = "platform"` (trimmed), and `managed_by = "terraform"`. Mandatory keys take precedence regardless of case, so `Owner` is discarded. Custom keys and values otherwise keep their original spelling. Terraform rejects custom maps with case-insensitive duplicate keys, such as `Application` and `application` in the same map.
+
+Custom tag keys must be non-empty and have no leading or trailing whitespace.
+
+Resource tags are configurable metadata. They carry no verified caller identity, so authentication must rely on a verified identity from the access system.
 
 ## First contribution
 
