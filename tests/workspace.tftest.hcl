@@ -66,3 +66,71 @@ run "reject_whitespace_owner" {
 
   expect_failures = [var.owner]
 }
+
+run "default_region" {
+  command = plan
+
+  assert {
+    condition     = output.spec.region == "australiaeast"
+    error_message = "Unexpected default region."
+  }
+}
+
+run "secondary_region" {
+  command = plan
+
+  variables {
+    region = "australiasoutheast"
+  }
+
+  assert {
+    condition     = output.spec.region == "australiasoutheast"
+    error_message = "The secondary Australian region was not applied."
+  }
+}
+
+run "uppercase_region" {
+  command = plan
+
+  variables {
+    region = "AUSTRALIAEAST"
+  }
+
+  assert {
+    condition     = output.spec.region == "australiaeast"
+    error_message = "Uppercase region input must be stored in lowercase."
+  }
+}
+
+run "whitespace_region" {
+  command = plan
+
+  variables {
+    region = "  AustraliaEast  "
+  }
+
+  assert {
+    condition     = output.spec.region == "australiaeast"
+    error_message = "Region must be stored in lowercase without surrounding whitespace."
+  }
+}
+
+run "reject_unapproved_region" {
+  command = plan
+
+  variables {
+    region = "eastus"
+  }
+
+  expect_failures = [var.region]
+}
+
+run "reject_empty_region" {
+  command = plan
+
+  variables {
+    region = ""
+  }
+
+  expect_failures = [var.region]
+}
