@@ -26,7 +26,7 @@ run "add_workspace_without_replacing_default" {
 
   assert {
     condition = (
-      terraform_data.workspace["default"].id != "" &&
+      module.workspace.workspace_ids["default"] != "" &&
       output.workspace_specs["default"] == run.apply_default_workspace.spec
     )
     error_message = "Adding a workspace must leave the existing workspace's resource ID known and its specification unchanged."
