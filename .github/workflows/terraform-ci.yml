@@ -41,6 +41,7 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
           mkdir "$tmp/legacy" "$tmp/current"
           cp ./*.tf "$tmp/current/"
+          cp -R modules "$tmp/current/"
           cd "$tmp/legacy"
           cat > main.tf <<'HCL'
           resource "terraform_data" "workspace" {
@@ -60,12 +61,21 @@ jobs:
           terraform show -json migration.tfplan | jq -e '
             [.resource_changes[] | select(.mode == "managed")] |
             length == 1 and .[0].previous_address == "terraform_data.workspace" and
-            .[0].address == "terraform_data.workspace[\"default\"]" and
+            .[0].address == "module.workspace.terraform_data.workspace[\"default\"]" and
             .[0].change.actions == ["no-op"]' >/dev/null
           terraform plan -var='workspaces={analytics={environment="test",owner="data"}}' -out=add.tfplan >/dev/null
           terraform show -json add.tfplan | jq -e '
             [.resource_changes[] | select(.mode == "managed") | {key:.address,value:.change.actions}] |
             from_entries == {
-              "terraform_data.workspace[\"default\"]": ["no-op"],
-              "terraform_data.workspace[\"analytics\"]": ["create"]
+              "module.workspace.terraform_data.workspace[\"default\"]": ["no-op"],
+              "module.workspace.terraform_data.workspace[\"analytics\"]": ["create"]
             }' >/dev/null
+          # Recreate the previous root addresses in disposable state.
+          terraform apply add.tfplan
+          terraform state mv module.workspace.terraform_data.workspace terraform_data.workspace
+          terraform plan -var='workspaces={analytics={environment="test",owner="data"}}' -out=keyed.tfplan >/dev/null
+          terraform show -json keyed.tfplan | jq -e '
+            [.resource_changes[] | select(.mode == "managed")] |
+            length == 2 and all(.[];
+              .address == ("module.workspace." + .previous_address) and
+              .change.actions == ["no-op"])' >/dev/null

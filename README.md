@@ -60,9 +60,11 @@ Each entry requires an environment and an owner. Region defaults to `australiaea
 
 ### Existing state
 
-The committed `moved` block maps the old `terraform_data.workspace` address to `terraform_data.workspace["default"]`. Run `terraform plan` with your existing inputs to preview the move, then apply the reviewed plan to record it in state. The address move itself requires no replacement or manual state command. Keep any previous input overrides when planning the migration.
+The root calls [the workspace module](modules/workspace/README.md). Two chained `moved` blocks support both previous layouts. The original `terraform_data.workspace` first becomes `terraform_data.workspace["default"]`. Every keyed instance then moves to `module.workspace.terraform_data.workspace["<key>"]` with its key and ID intact.
 
-With the default workspace already applied and its inputs unchanged, run `terraform plan -var-file=lab.tfvars` using the example above. Expect one addition for `terraform_data.workspace["analytics"]` and zero changes or destructions to existing workspaces.
+Run `terraform init`, then `terraform plan -out=migration.tfplan` with the same variable files and overrides as before. Expect **0 to add, 0 to change, 0 to destroy**. Older states may gain the `workspace_specs` output. If Terraform proposes a replacement, stop and check the inputs and keys. Run `terraform apply migration.tfplan` only after reviewing the moves, then repeat the plan with the same inputs to confirm a clean result. No manual state moves are needed.
+
+With only the default workspace applied and its inputs unchanged, run `terraform plan -var-file=lab.tfvars` using the example above. Expect one addition for `module.workspace.terraform_data.workspace["analytics"]` and zero changes or destructions to existing workspaces.
 
 ## First contribution
 

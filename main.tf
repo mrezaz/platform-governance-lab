@@ -111,14 +111,11 @@ locals {
       custom_tags = var.custom_tags
     }
   })
+}
 
-  mandatory_tags = {
-    for key, workspace in local.workspaces : key => {
-      environment = workspace.environment
-      owner       = trimspace(workspace.owner)
-      managed_by  = "terraform"
-    }
-  }
+module "workspace" {
+  source     = "./modules/workspace"
+  workspaces = local.workspaces
 }
 
 moved {
@@ -126,25 +123,17 @@ moved {
   to   = terraform_data.workspace["default"]
 }
 
-resource "terraform_data" "workspace" {
-  for_each = local.workspaces
-
-  input = {
-    name   = each.key == "default" ? "rg-ai-${each.value.environment}" : "rg-ai-${each.key}-${each.value.environment}"
-    region = lower(trimspace(each.value.region))
-    tags = merge({
-      for key, value in each.value.custom_tags : key => value
-      if !contains(keys(local.mandatory_tags[each.key]), lower(key))
-    }, local.mandatory_tags[each.key])
-  }
+moved {
+  from = terraform_data.workspace
+  to   = module.workspace.terraform_data.workspace
 }
 
 output "spec" {
   description = "Specification for the default workspace."
-  value       = terraform_data.workspace["default"].input
+  value       = module.workspace.workspace_specs["default"]
 }
 
 output "workspace_specs" {
   description = "Workspace specifications indexed by their stable workspace keys."
-  value       = { for key, workspace in terraform_data.workspace : key => workspace.input }
+  value       = module.workspace.workspace_specs
 }
