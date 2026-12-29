@@ -4,6 +4,8 @@ Can a team provision an AI workspace and explain why a specific request was allo
 
 **Stage 0 • Local Terraform prototype.** This models an Azure resource group using the built-in terraform_data resource. It stores a specification locally. There is no Azure deployment, identity check or AI service yet.
 
+The [Azure development sandbox](environments/azure/dev/README.md) is a separate Terraform root with independent state. Commands run from the repository root continue to manage only the local prototype.
+
 ## Run in PowerShell with Terraform 1.6+ (1.x)
 
 ```powershell
@@ -72,7 +74,7 @@ Create a branch called feature/owner. Write a test for a custom owner, observe t
 
 ## Planned demonstrations
 
-1. Replace the local stand-in with an Azure resource group in a personal sandbox. Record a second clean plan, then change a tag manually and capture the repair plan. Remove the resources.
+1. Use the isolated Azure sandbox to create a resource group, detect a manual tag change, repair it and remove the group.
 2. Check sanitised Terraform plan fixtures with OPA. Show one rejected change and its correction in CI.
 3. Put a mock model behind a gateway. Verify denied calls never reach the model. Record decisions without prompt content.
 4. Stop OPA during a demo. Measure failed requests, restore service and publish a recovery runbook.
