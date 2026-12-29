@@ -41,6 +41,29 @@ Custom tag keys must be non-empty and have no leading or trailing whitespace.
 
 Resource tags are configurable metadata. They carry no verified caller identity, so authentication must rely on a verified identity from the access system.
 
+## Multiple lab workspaces
+
+The top-level inputs still configure the workspace keyed as `default`. Add independent workspaces through the `workspaces` map in a variable file such as `lab.tfvars`:
+
+```hcl
+workspaces = {
+  analytics = {
+    environment = "test"
+    owner       = "data-team"
+    region      = "australiasoutheast"
+    custom_tags = { application = "reporting" }
+  }
+}
+```
+
+Each entry requires an environment and an owner. Region defaults to `australiaeast`, and custom tags default to an empty map. The same region and tag rules apply to each workspace. Use stable lowercase keys such as `analytics` or `risk-lab`. Terraform uses the key in the resource address, so renaming it changes the instance identity. After applying, `terraform output workspace_specs` shows the specifications by key. `terraform output spec` still shows the default workspace.
+
+### Existing state
+
+The committed `moved` block maps the old `terraform_data.workspace` address to `terraform_data.workspace["default"]`. Run `terraform plan` with your existing inputs to preview the move, then apply the reviewed plan to record it in state. The address move itself requires no replacement or manual state command. Keep any previous input overrides when planning the migration.
+
+With the default workspace already applied and its inputs unchanged, run `terraform plan -var-file=lab.tfvars` using the example above. Expect one addition for `terraform_data.workspace["analytics"]` and zero changes or destructions to existing workspaces.
+
 ## First contribution
 
 Create a branch called feature/owner. Write a test for a custom owner, observe the failure, then replace the hardcoded owner with a variable. Reject whitespace-only values and test that case. Explain in the PR why a tag alone cannot prove who requested access.
