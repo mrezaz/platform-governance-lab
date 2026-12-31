@@ -1,5 +1,7 @@
 .terraform/
 *.tfstate*
+*.tfbackend
+*.dpapi
 *.tfvars*
 *.tfplan
 tfplan
