@@ -33,12 +33,13 @@ jobs:
       - run: terraform init -backend=false -input=false
       - run: terraform validate
       - run: terraform test
-      - name: Validate Azure sandbox without Azure credentials
+      - name: Validate and test Azure sandbox without Azure credentials
         working-directory: environments/azure/dev
         run: |
           terraform init -backend=false -lockfile=readonly
           terraform validate
           terraform providers
+          terraform test
       - name: Check migration and workspace isolation with disposable local state
         shell: bash
         run: |
