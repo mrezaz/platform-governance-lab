@@ -1,6 +1,10 @@
-mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  source = "./tests/mocks"
+}
 
 variables {
+  key_vault_name       = "kv-dev-storage-test"
+  reader_object_id     = "22222222-2222-4222-8222-222222222222"
   storage_account_name = "stpgdevtest123"
 }
 

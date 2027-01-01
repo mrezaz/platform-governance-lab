@@ -1,6 +1,6 @@
 # Azure dev and remote state
 
-Run these PowerShell steps from `environments/azure/dev`. Only this root uses Azure Blob Storage. The repository root keeps local state. Dev manages `rg-ai-dev`, a separate workspace storage account and its private `workspace-data` container. Set a unique `storage_account_name` in ignored `terraform.tfvars` for that account. Never use the backend account as the workspace account.
+Run these PowerShell steps from `environments/azure/dev`. Only this root uses Azure Blob Storage. The repository root keeps local state. Dev manages `rg-ai-dev`, a separate workspace storage account and its private `workspace-data` container, a Standard Key Vault and two vault-scoped role assignments. Set a unique `storage_account_name` in ignored `terraform.tfvars` for that account. Never use the backend account as the workspace account. Before planning, configure the [vault and reader inputs](KEY-VAULT.md).
 
 ## Reconcile before first initialization
 
@@ -77,7 +77,7 @@ terraform plan -detailed-exitcode
 1. Stop writers and preserve the current blob and version ID securely. For a stale Terraform lock verify the writer is gone before using `terraform force-unlock` with the matching lock ID.
 2. Undelete a deleted container within retention. Inspect blob versions and promote the verified good version to current in Azure Storage Browser. For local backup recovery, use the same Windows profile and `[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($path), $null, 'CurrentUser')` after loading System.Security. Write bytes only to protected storage. Check lineage and serial before any reviewed state push. Never force a push.
 3. Verify addresses and a fresh plan against Azure before resuming. For drift practice change the deployed group's owner tag, review the in-place repair and confirm a clean plan after applying.
-4. To retire dev, protect workspace data first. Review `terraform plan -destroy -out=destroy.tfplan` and apply only that reviewed plan. Check for empty state and absence of the dev group. Keep the backend for reuse.
+4. To retire dev, protect workspace data first. Review `terraform plan -destroy -out=destroy.tfplan` and apply only that reviewed plan. Check for empty state and absence of the dev group. Follow [vault cleanup](KEY-VAULT.md#cleanup) to remove the temporary reader and check soft deletion. Keep the backend for reuse.
 5. Only when retiring the backend permanently, verify no other consumers, archive state and required versions independently, revoke the scoped role, remove any deletion lock and delete the dedicated state group last.
 
 ## Credential-free checks
