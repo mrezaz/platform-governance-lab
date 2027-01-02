@@ -1,4 +1,16 @@
+moved {
+  from = azurerm_storage_account.workspace
+  to   = azurerm_storage_account.workspace[0]
+}
+
+moved {
+  from = azurerm_storage_container.workspace
+  to   = azurerm_storage_container.workspace[0]
+}
+
 resource "azurerm_storage_account" "workspace" {
+  count = var.enable_workspace_storage ? 1 : 0
+
   name                     = var.storage_account_name
   resource_group_name      = azurerm_resource_group.workspace.name
   location                 = azurerm_resource_group.workspace.location
@@ -14,7 +26,9 @@ resource "azurerm_storage_account" "workspace" {
 }
 
 resource "azurerm_storage_container" "workspace" {
+  count = var.enable_workspace_storage ? 1 : 0
+
   name                  = "workspace-data"
-  storage_account_id    = azurerm_storage_account.workspace.id
+  storage_account_id    = azurerm_storage_account.workspace[count.index].id
   container_access_type = "private"
 }

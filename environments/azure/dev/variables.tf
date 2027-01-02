@@ -9,15 +9,11 @@ variable "key_vault_name" {
   }
 }
 
-variable "reader_object_id" {
-  description = "Entra service principal object ID of the separate read-only lab identity."
-  type        = string
+variable "enable_workspace_storage" {
+  description = "Create the workspace data account and container. Disable only for an isolated lab with no existing workspace data."
+  type        = bool
+  default     = true
   nullable    = false
-
-  validation {
-    condition     = can(regex("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", var.reader_object_id))
-    error_message = "Provide a service principal object ID in UUID format."
-  }
 }
 
 variable "owner" {
