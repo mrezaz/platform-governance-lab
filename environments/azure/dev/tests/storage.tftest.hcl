@@ -3,16 +3,17 @@ mock_provider "azurerm" {
 }
 
 variables {
-  key_vault_name       = "kv-dev-storage-test"
-  reader_object_id     = "22222222-2222-4222-8222-222222222222"
-  storage_account_name = "stpgdevtest123"
+  probe_secret_name        = null
+  enable_workspace_storage = true
+  key_vault_name           = "kv-dev-storage-test"
+  storage_account_name     = "stpgdevtest123"
 }
 
 run "enforce_https" {
   command = plan
 
   assert {
-    condition     = azurerm_storage_account.workspace.https_traffic_only_enabled
+    condition     = azurerm_storage_account.workspace[0].https_traffic_only_enabled
     error_message = "Storage must require HTTPS."
   }
 }
@@ -21,7 +22,7 @@ run "enforce_minimum_tls" {
   command = plan
 
   assert {
-    condition     = azurerm_storage_account.workspace.min_tls_version == "TLS1_2"
+    condition     = azurerm_storage_account.workspace[0].min_tls_version == "TLS1_2"
     error_message = "Storage must require TLS 1.2."
   }
 }
@@ -30,7 +31,7 @@ run "prevent_anonymous_access" {
   command = plan
 
   assert {
-    condition     = !azurerm_storage_account.workspace.allow_nested_items_to_be_public
+    condition     = !azurerm_storage_account.workspace[0].allow_nested_items_to_be_public
     error_message = "Anonymous blob access must be disabled."
   }
 }
@@ -39,7 +40,7 @@ run "enforce_private_container" {
   command = plan
 
   assert {
-    condition     = azurerm_storage_container.workspace.container_access_type == "private"
+    condition     = azurerm_storage_container.workspace[0].container_access_type == "private"
     error_message = "The container must be private."
   }
 }
@@ -53,9 +54,9 @@ run "enforce_governance_tags" {
 
   assert {
     condition = (
-      azurerm_storage_account.workspace.tags["environment"] == "dev" &&
-      azurerm_storage_account.workspace.tags["managed_by"] == "terraform" &&
-      azurerm_storage_account.workspace.tags["owner"] == "security"
+      azurerm_storage_account.workspace[0].tags["environment"] == "dev" &&
+      azurerm_storage_account.workspace[0].tags["managed_by"] == "terraform" &&
+      azurerm_storage_account.workspace[0].tags["owner"] == "security"
     )
     error_message = "Storage must preserve the environment, management and trimmed owner tags."
   }

@@ -3,14 +3,28 @@ mock_provider "azurerm" {
 }
 
 variables {
+  probe_secret_name    = null
   storage_account_name = "stdevaulttest123"
   key_vault_name       = "kv-dev-test123"
-  reader_object_id     = "22222222-2222-4222-8222-222222222222"
   owner                = " platform "
 }
 
 run "vault_controls_and_access" {
   command = apply
+  variables {
+    enable_workspace_storage = false
+  }
+
+  assert {
+    condition = (
+      length(azurerm_storage_account.workspace) == 0 &&
+      length(azurerm_storage_container.workspace) == 0 &&
+      azurerm_user_assigned_identity.reader.tags == azurerm_resource_group.workspace.tags &&
+      azurerm_user_assigned_identity.reader.location == azurerm_key_vault.workspace.location &&
+      azurerm_user_assigned_identity.reader.resource_group_name == azurerm_key_vault.workspace.resource_group_name
+    )
+    error_message = "The identity-only lab should share the vault's group, location and tags without creating workspace storage."
+  }
 
   assert {
     condition = (
@@ -27,22 +41,17 @@ run "vault_controls_and_access" {
   assert {
     condition = (
       azurerm_role_assignment.operator.scope == azurerm_key_vault.workspace.id &&
+      azurerm_role_assignment.operator.principal_type == "User" &&
+      azurerm_role_assignment.reader.principal_type == "ServicePrincipal" &&
+      azurerm_role_assignment.reader.principal_id != azurerm_role_assignment.operator.principal_id &&
       azurerm_role_assignment.operator.principal_id == data.azurerm_client_config.operator.object_id &&
       azurerm_role_assignment.operator.role_definition_name == "Key Vault Secrets Officer" &&
       azurerm_role_assignment.reader.scope == azurerm_key_vault.workspace.id &&
-      azurerm_role_assignment.reader.principal_id == var.reader_object_id &&
+      azurerm_role_assignment.reader.principal_id == azurerm_user_assigned_identity.reader.principal_id &&
       azurerm_role_assignment.reader.role_definition_name == "Key Vault Secrets User"
     )
     error_message = "Scope both grants to this vault and reserve secret management for the operator."
   }
-}
-
-run "reject_operator_as_reader" {
-  command = plan
-  variables {
-    reader_object_id = "11111111-1111-4111-8111-111111111111"
-  }
-  expect_failures = [azurerm_key_vault.workspace]
 }
 
 run "reject_invalid_vault_name" {
@@ -51,12 +60,4 @@ run "reject_invalid_vault_name" {
     key_vault_name = "kv--invalid"
   }
   expect_failures = [var.key_vault_name]
-}
-
-run "reject_invalid_reader_id" {
-  command = plan
-  variables {
-    reader_object_id = "reader"
-  }
-  expect_failures = [var.reader_object_id]
 }
