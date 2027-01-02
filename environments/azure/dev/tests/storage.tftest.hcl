@@ -3,6 +3,7 @@ mock_provider "azurerm" {
 }
 
 variables {
+  probe_secret_name        = null
   enable_workspace_storage = true
   key_vault_name           = "kv-dev-storage-test"
   storage_account_name     = "stpgdevtest123"

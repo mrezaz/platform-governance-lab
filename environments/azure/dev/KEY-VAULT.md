@@ -1,4 +1,6 @@
-# Stage 1 — Identity and permissions
+# Managed identity and Key Vault
+
+## Stage 1 — Identity and permissions
 
 Run from `environments/azure/dev` in PowerShell with the [remote backend](README.md) configured. Stage 1 ends with a vault, a managed identity and two role assignments in the dev group. Leave them in place for the workload exercise. No secret or container group is needed yet.
 
@@ -49,6 +51,48 @@ terraform plan -detailed-exitcode
 
 Expect the reader and officer roles respectively and exit 0. Allow time for role propagation. These checks verify configuration. Testing a real read and denied write requires the workload in a later stage.
 
+## Stage 2 — Deploy the disposable probe
+
+Use Python 3 and the original operator session. Check that Microsoft.ContainerInstance is registered, review [Australia East ACI pricing](https://azure.microsoft.com/pricing/details/container-instances/) and confirm budget alerts. Keep tracing, debug logging and traffic capture off. CI uses mock providers only.
+
+```powershell
+az provider show --namespace Microsoft.ContainerInstance --query registrationState
+python -B vault_lab.py seed
+terraform plan -out=kan19-stage2.tfplan
+```
+
+The operator generates a random value in memory, writes it directly to the vault with a two-hour expiry and saves only a random name in ignored `kan19-probe.auto.tfvars.json`. Keep this file until teardown. Expect exactly one additional resource. Review the plan before applying.
+
+```powershell
+terraform apply kan19-stage2.tfplan
+```
+
+The Linux group runs once with one vCPU, 1 GB memory, no IP address, no inbound ports and restart policy Never. A 120-second alarm limits the process after startup. Image provisioning takes additional time. The script selects the attached user-assigned identity by client ID at the [ACI managed identity endpoint](https://learn.microsoft.com/azure/container-instances/container-instances-managed-identity). It uses the same in-memory token for both requests. No app registration, password or registry credential is required.
+
+## Stage 3 — Verify access and convergence
+
+```powershell
+python -B vault_lab.py verify
+terraform plan -detailed-exitcode
+```
+
+Wait for termination with exit 0. Verification requires exactly two success lines, a nonempty read (200) and a write rejected with 403 ForbiddenByRbac. A network failure or an unrelated 403 fails the test. The verifier checks the live identity and networking, compares the seeded value against captured logs and current state in memory, scans state for JWTs and checks the container's environment and credential settings. It suppresses unrecognized output. These checks cover the current Terraform state and ACI logs only. Do not publish raw plans, state, tokens or logs.
+
+Require a Terraform exit code of 0. A terminated one-shot container is expected. Run verification before the secret expires and before deleting it.
+
 ## Cleanup
+
+Inspect the dev inventory and review the full destroy plan before deleting anything. For this storage-disabled exercise expect six deletions including the probe, both role assignments, identity, vault and dev group. Stop for any unexpected items.
+
+```powershell
+az resource list -g rg-ai-dev --query "[].type"
+terraform plan -destroy -out=kan19-destroy.tfplan
+python -B vault_lab.py delete
+terraform apply kan19-destroy.tfplan
+terraform state list
+az group exists -n rg-ai-dev
+```
+
+Once verified, retire the ignored KAN-19 settings and saved plans. Preserve the separate backend settings and storage account.
 
 After the final stage, follow the [dev teardown procedure](README.md#recovery-and-cleanup). Check that the dev group and identity are gone, state is empty and the backend blob remains accessible. Verify the scheduled purge with `az keyvault show-deleted --name $vault --query properties.scheduledPurgeDate`. Seven-day purge protection reserves the name after deletion. Terraform neither purges nor automatically recovers deleted vaults.

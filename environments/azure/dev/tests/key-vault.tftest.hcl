@@ -3,6 +3,7 @@ mock_provider "azurerm" {
 }
 
 variables {
+  probe_secret_name    = null
   storage_account_name = "stdevaulttest123"
   key_vault_name       = "kv-dev-test123"
   owner                = " platform "

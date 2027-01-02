@@ -1,5 +1,6 @@
 mock_resource "azurerm_user_assigned_identity" {
   defaults = {
+    id           = "/subscriptions/00000000-0000-4000-8000-000000000000/resourceGroups/rg-ai-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-ai-dev-vault-reader"
     principal_id = "22222222-2222-4222-8222-222222222222"
     client_id    = "33333333-3333-4333-8333-333333333333"
   }
